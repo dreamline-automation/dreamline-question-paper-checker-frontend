@@ -132,3 +132,13 @@ progress { width: 100%; height: 14px; accent-color: var(--violet); }
 .error p:last-child { margin: 0; }
 .error + .btn, .progress + .btn { margin-top: 16px; }
 .people.costs li { grid-template-columns: 1fr auto; }
+
+.card, .done { margin: 16px 0; padding: 16px; border-radius: 12px; background: var(--wash); }
+.card .btn.quiet, .done .btn.quiet { background: #fff; }
+.card p { margin-bottom: 8px; }
+.card .btn + .btn, .done .btn + .btn, .edit .btn + .btn { margin-top: 10px; }
+.done { border: 3px solid #1a7f45; background: #eaf7ef; }
+.pick { display: grid; gap: 4px; margin: 0 0 12px; padding: 0; border: 0; }
+.pick legend { font-weight: 600; }
+.pick label { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.pick input { width: 22px; height: 22px; accent-color: var(--violet); }

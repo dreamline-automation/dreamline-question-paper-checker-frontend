@@ -12,6 +12,7 @@ import { ConfirmStudents } from './pages/ConfirmStudents.jsx';
 import { Home } from './pages/Home.jsx';
 import { Login } from './pages/Login.jsx';
 import { NewTest } from './pages/NewTest.jsx';
+import { Results } from './pages/Results.jsx';
 import { Signup } from './pages/Signup.jsx';
 import { StudentResult } from './pages/StudentResult.jsx';
 import { Teachers } from './pages/Teachers.jsx';
@@ -34,6 +35,7 @@ function Screens() {
     <Routes>
       <Route element={<AppLayout />}>
         <Route path="/" element={<Home />} />
+        <Route path="/results" element={<Results />} />
         <Route path="/new" element={<NewTest />} />
         <Route path="/tests/:id/paper" element={<UploadPaper />} />
         <Route path="/tests/:id/key" element={<ConfirmKey />} />

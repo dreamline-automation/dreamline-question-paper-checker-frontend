@@ -5,7 +5,8 @@ import { useTest } from '../components/useTest.js';
 const isActive = (s) => s.job?.status === 'waiting' || s.job?.status === 'working';
 
 function status(s) {
-  if (s.checked) return 'Checked';
+  if (s.approved) return 'Approved';
+  if (s.checked) return 'Checked, please review';
   if (s.job?.status === 'working') return 'Checking paper…';
   if (s.job?.status === 'waiting') return 'Waiting';
   if (s.job?.status === 'failed') return 'Stopped';
@@ -55,7 +56,7 @@ export function Check() {
               {s.score && <span>{s.score.total} out of {s.score.maximum} ({s.score.percentage}%)</span>}
               {s.score?.needsReview > 0 && <span className="warn">{s.score.needsReview === 1 ? '1 question needs' : `${s.score.needsReview} questions need`} teacher review</span>}
             </div>
-            {s.checked && <Link className="btn quiet" to={`/tests/${id}/students/${s.id}`}>See result</Link>}
+            {s.checked && <Link className={`btn ${s.approved ? 'quiet' : ''}`} to={`/tests/${id}/students/${s.id}`}>{s.approved ? 'Open' : 'Review'}</Link>}
           </li>
         ))}
       </ul>

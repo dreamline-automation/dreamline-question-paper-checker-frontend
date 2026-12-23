@@ -33,7 +33,7 @@ export function Home() {
       <h1>Hello, {user.name}</h1>
       <div className="actions">
         <Link className="action" to="/new">New test<small>Upload paper and answer sheets</small></Link>
-        <button className="action" disabled>Past results<small>Coming later</small></button>
+        <Link className="action" to="/results">Past results<small>Find a student and download the report</small></Link>
         {user.role === 'admin' && <Link className="action" to="/teachers">Teachers<small>Approve or block accounts</small></Link>}
         {user.role === 'admin' && <Link className="action" to="/usage">Cost and problems<small>This month's checking cost</small></Link>}
       </div>
