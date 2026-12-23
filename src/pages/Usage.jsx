@@ -63,6 +63,7 @@ export function Usage() {
       <progress value={Math.min(data.spentUsd, data.limitUsd)} max={data.limitUsd} aria-label="Used this month" />
       {error && <p className="error" role="alert">{error}</p>}
       <p>Student files: {data.storedMb} MB of {data.storageLimitMb} MB space used</p>
+      <p className="hint">Your internet address, as the app sees it: {data.visitor}</p>
       <h2>Google Sheet</h2>
       <Sheet sheet={data.sheet} busy={busy} onRetry={retry} />
       <h2>Checking problems</h2>

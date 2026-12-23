@@ -6,6 +6,6 @@
 - **Phase 4, done:** review, approve, download report, past results
 - **Phase 5, built, waiting for owner's sheet:** Google Sheet status on the "Cost and problems" screen
 - **Phase 6, done:** change password, forgot password; web code in student papers never runs
-- **Next, Phase 7:** going live
+- **Phase 7, ready but not online:** `npm run release` puts the finished website into the backend; steps are in GOING-LIVE.md of the backend
 
 Full status: [backend PROGRESS.md](https://github.com/dreamline-automation/dreamline-question-paper-checker-backend/blob/main/PROGRESS.md)
