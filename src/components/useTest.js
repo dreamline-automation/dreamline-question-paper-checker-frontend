@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../api/client.js';
 
-const isWorking = (u) => u.status === 'waiting' || u.status === 'working';
+const isWorking = (u) => u?.status === 'waiting' || u?.status === 'working';
+const isReading = (d) => [d.paper.job, d.sheets.job, ...d.students.map((s) => s.job)].some(isWorking);
 
 // Loads one test, keeps it fresh while pages are getting ready, and changes its pages.
 export function useTest(id) {
@@ -14,7 +15,8 @@ export function useTest(id) {
     const turn = ++latest.current;
     try {
       const fresh = await api(`/tests/${id}`);
-      if (turn === latest.current) setData(fresh); // ignore older, slower answers
+      if (turn !== latest.current) return; // ignore older, slower answers
+      setData(fresh);
     } catch (err) {
       if (turn === latest.current) setError(err.message);
     }
@@ -22,11 +24,12 @@ export function useTest(id) {
   useEffect(() => { load(); }, [load]);
 
   const working = Boolean(data?.uploads.some(isWorking));
+  const waiting = working || Boolean(data && isReading(data));
   useEffect(() => {
-    if (!working) return undefined;
+    if (!waiting) return undefined;
     const timer = setInterval(load, 2000);
     return () => clearInterval(timer);
-  }, [working, load]);
+  }, [waiting, load]);
 
   const change = useCallback(async (path, options) => {
     setBusy(true);

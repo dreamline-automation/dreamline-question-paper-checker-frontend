@@ -6,14 +6,18 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { AppLayout } from './components/AppLayout.jsx';
 import { SessionProvider, useSession } from './components/Session.jsx';
+import { Check } from './pages/Check.jsx';
+import { ConfirmKey } from './pages/ConfirmKey.jsx';
 import { ConfirmStudents } from './pages/ConfirmStudents.jsx';
 import { Home } from './pages/Home.jsx';
 import { Login } from './pages/Login.jsx';
 import { NewTest } from './pages/NewTest.jsx';
 import { Signup } from './pages/Signup.jsx';
+import { StudentResult } from './pages/StudentResult.jsx';
 import { Teachers } from './pages/Teachers.jsx';
 import { UploadAnswers } from './pages/UploadAnswers.jsx';
 import { UploadPaper } from './pages/UploadPaper.jsx';
+import { Usage } from './pages/Usage.jsx';
 
 function Screens() {
   const { user } = useSession();
@@ -32,9 +36,13 @@ function Screens() {
         <Route path="/" element={<Home />} />
         <Route path="/new" element={<NewTest />} />
         <Route path="/tests/:id/paper" element={<UploadPaper />} />
+        <Route path="/tests/:id/key" element={<ConfirmKey />} />
         <Route path="/tests/:id/answers" element={<UploadAnswers />} />
         <Route path="/tests/:id/students" element={<ConfirmStudents />} />
+        <Route path="/tests/:id/check" element={<Check />} />
+        <Route path="/tests/:id/students/:studentId" element={<StudentResult />} />
         {user.role === 'admin' && <Route path="/teachers" element={<Teachers />} />}
+        {user.role === 'admin' && <Route path="/usage" element={<Usage />} />}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

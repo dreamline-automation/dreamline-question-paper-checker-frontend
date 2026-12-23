@@ -35,6 +35,7 @@ export function Home() {
         <Link className="action" to="/new">New test<small>Upload paper and answer sheets</small></Link>
         <button className="action" disabled>Past results<small>Coming later</small></button>
         {user.role === 'admin' && <Link className="action" to="/teachers">Teachers<small>Approve or block accounts</small></Link>}
+        {user.role === 'admin' && <Link className="action" to="/usage">Cost and problems<small>This month's checking cost</small></Link>}
       </div>
       {error && <><p className="error" role="alert">{error}</p><button className="btn" onClick={load}>Try again</button></>}
       {tests?.length > 0 && (
@@ -48,7 +49,7 @@ export function Home() {
                   <span>Class {t.className}, {new Date(t.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
                 </div>
                 <div className="row">
-                  <Link className="btn" to={`/tests/${t.id}/${t.studentsConfirmed ? 'students' : 'paper'}`}>Open</Link>
+                  <Link className="btn" to={`/tests/${t.id}/${!t.keyConfirmed ? 'paper' : t.studentsConfirmed ? 'check' : 'answers'}`}>Open</Link>
                   <button className="btn quiet" onClick={() => remove(t)}>Delete</button>
                 </div>
               </li>

@@ -5,6 +5,9 @@ const WARNINGS = {
   dark: 'Too dark',
   small: 'Photo is too small',
   blank: 'Looks blank',
+  unclear: 'Writing is hard to read',
+  cut: 'Some writing is cut off',
+  sideways: 'Looks turned. Please rotate it',
 };
 export const warningText = (page) => page.warnings.map((w) => WARNINGS[w]).join('. ');
 

@@ -12,7 +12,7 @@ export function UploadAnswers() {
   const pages = data.pages.filter((p) => p.kind === 'answers');
   const bad = pages.filter((p) => p.warnings.length).length;
   return (
-    <Step number={2} title="Student answer sheets" test={data.test} back={`/tests/${id}/paper`}>
+    <Step number={2} title="Student answer sheets" test={data.test} back={`/tests/${id}/key`}>
       <p>Choose one PDF with all students, or the photos of one student at a time.</p>
       <Uploader testId={id} kind="answers" label={pages.length ? 'Add more answer sheets' : 'Choose answer sheets'}
         uploads={data.uploads} onChange={load} remove={(u) => change(`/uploads/${u}`, { method: 'DELETE' })} />

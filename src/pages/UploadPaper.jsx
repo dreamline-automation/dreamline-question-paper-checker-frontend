@@ -28,7 +28,7 @@ export function UploadPaper() {
       ))}
       <div className="next">
         {error && <p className="error" role="alert">{error}</p>}
-        <button className="btn" disabled={!ready} onClick={() => navigate(`/tests/${id}/answers`)}>Next</button>
+        <button className="btn" disabled={!ready} onClick={() => navigate(`/tests/${id}/key`)}>Next</button>
         {!ready && <p className="hint">{working ? 'Please wait while the pages get ready.' : 'Upload both to continue.'}</p>}
       </div>
     </Step>
