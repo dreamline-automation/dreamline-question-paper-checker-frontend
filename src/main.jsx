@@ -6,6 +6,7 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { AppLayout } from './components/AppLayout.jsx';
 import { SessionProvider, useSession } from './components/Session.jsx';
+import { ChangePassword } from './pages/ChangePassword.jsx';
 import { Check } from './pages/Check.jsx';
 import { ConfirmKey } from './pages/ConfirmKey.jsx';
 import { ConfirmStudents } from './pages/ConfirmStudents.jsx';
@@ -31,10 +32,20 @@ function Screens() {
       </Routes>
     );
   }
+  if (user.mustChangePassword) {
+    return (
+      <Routes>
+        <Route element={<AppLayout />}>
+          <Route path="*" element={<ChangePassword forced />} />
+        </Route>
+      </Routes>
+    );
+  }
   return (
     <Routes>
       <Route element={<AppLayout />}>
         <Route path="/" element={<Home />} />
+        <Route path="/password" element={<ChangePassword />} />
         <Route path="/results" element={<Results />} />
         <Route path="/new" element={<NewTest />} />
         <Route path="/tests/:id/paper" element={<UploadPaper />} />

@@ -62,6 +62,7 @@ export function Usage() {
       <p className="total"><strong>{money(data.spentUsd)}</strong> of {money(data.limitUsd)} used this month</p>
       <progress value={Math.min(data.spentUsd, data.limitUsd)} max={data.limitUsd} aria-label="Used this month" />
       {error && <p className="error" role="alert">{error}</p>}
+      <p>Student files: {data.storedMb} MB of {data.storageLimitMb} MB space used</p>
       <h2>Google Sheet</h2>
       <Sheet sheet={data.sheet} busy={busy} onRetry={retry} />
       <h2>Checking problems</h2>

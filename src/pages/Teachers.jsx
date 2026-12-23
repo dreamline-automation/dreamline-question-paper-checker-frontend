@@ -8,6 +8,7 @@ export function Teachers() {
   const [teachers, setTeachers] = useState(null);
   const [error, setError] = useState('');
   const [busyId, setBusyId] = useState('');
+  const [given, setGiven] = useState(null);
 
   const load = useCallback(async () => {
     setError('');
@@ -32,6 +33,19 @@ export function Teachers() {
     setBusyId('');
   }
 
+  async function newPassword(teacher) {
+    if (!window.confirm(`Make a new password for ${teacher.name}? The old one will stop working.`)) return;
+    setBusyId(teacher.id);
+    setError('');
+    try {
+      const { password } = await api(`/admin/teachers/${teacher.id}/password`, { method: 'POST' });
+      setGiven({ id: teacher.id, password });
+    } catch (err) {
+      setError(err.message);
+    }
+    setBusyId('');
+  }
+
   return (
     <>
       <h1>Teachers</h1>
@@ -46,11 +60,18 @@ export function Teachers() {
               <strong>{t.name}</strong>
               <span>{t.email}</span>
               <span className={`status ${t.status}`}>{labels[t.status]}</span>
+              {given?.id === t.id && (
+                <p className="card" role="status">
+                  New password: <strong>{given.password}</strong><br />
+                  Give it only to {t.name}. It is shown only once. The app will ask them to choose their own.
+                </p>
+              )}
             </div>
             <div className="row">
               {t.status !== 'approved' && <button className="btn" disabled={busyId === t.id} onClick={() => change(t, 'approved')}>Approve</button>}
               {t.status !== 'blocked' && <button className="btn quiet" disabled={busyId === t.id} onClick={() => change(t, 'blocked')}>Block</button>}
             </div>
+            {t.status === 'approved' && <button className="btn quiet" disabled={busyId === t.id} onClick={() => newPassword(t)}>Forgot password</button>}
           </li>
         ))}
       </ul>
