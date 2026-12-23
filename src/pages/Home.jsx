@@ -1,16 +1,61 @@
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
+import { api } from '../api/client.js';
 import { useSession } from '../components/Session.jsx';
 
 export function Home() {
   const { user } = useSession();
+  const [tests, setTests] = useState(null);
+  const [error, setError] = useState('');
+
+  const load = useCallback(async () => {
+    setError('');
+    try {
+      setTests((await api('/tests')).tests);
+    } catch (err) {
+      setError(err.message);
+    }
+  }, []);
+  useEffect(() => { load(); }, [load]);
+
+  async function remove(t) {
+    if (!window.confirm(`Delete Class ${t.className}, ${t.subject}, Test ${t.testNumber} and all its pages? This cannot be undone.`)) return;
+    try {
+      await api(`/tests/${t.id}`, { method: 'DELETE' });
+      await load();
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
   return (
     <>
       <h1>Hello, {user.name}</h1>
       <div className="actions">
-        <button className="action" disabled>New test<small>Coming in the next step</small></button>
+        <Link className="action" to="/new">New test<small>Upload paper and answer sheets</small></Link>
         <button className="action" disabled>Past results<small>Coming later</small></button>
         {user.role === 'admin' && <Link className="action" to="/teachers">Teachers<small>Approve or block accounts</small></Link>}
       </div>
+      {error && <><p className="error" role="alert">{error}</p><button className="btn" onClick={load}>Try again</button></>}
+      {tests?.length > 0 && (
+        <section>
+          <h2>Your tests</h2>
+          <ul className="people">
+            {tests.map((t) => (
+              <li key={t.id}>
+                <div>
+                  <strong>{t.subject}, Test {t.testNumber}</strong>
+                  <span>Class {t.className}, {new Date(t.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
+                </div>
+                <div className="row">
+                  <Link className="btn" to={`/tests/${t.id}/${t.studentsConfirmed ? 'students' : 'paper'}`}>Open</Link>
+                  <button className="btn quiet" onClick={() => remove(t)}>Delete</button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </>
   );
 }
