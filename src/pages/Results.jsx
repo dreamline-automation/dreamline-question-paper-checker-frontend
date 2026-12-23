@@ -19,7 +19,7 @@ export function Results() {
   useEffect(() => { load(); }, [load]);
 
   const remove = async (r) => {
-    if (!window.confirm(`Delete the result of ${r.name}, ${r.subject}, Test ${r.testNumber}? This cannot be undone.`)) return;
+    if (!window.confirm(`Delete the result of ${r.name}, ${r.subject}, Test ${r.testNumber}? This cannot be undone. If it is in your Google Sheet, that row stays there.`)) return;
     try {
       await api(`/results/${r.id}`, { method: 'DELETE' });
       await load();

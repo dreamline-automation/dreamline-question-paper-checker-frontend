@@ -35,7 +35,7 @@ export function Home() {
         <Link className="action" to="/new">New test<small>Upload paper and answer sheets</small></Link>
         <Link className="action" to="/results">Past results<small>Find a student and download the report</small></Link>
         {user.role === 'admin' && <Link className="action" to="/teachers">Teachers<small>Approve or block accounts</small></Link>}
-        {user.role === 'admin' && <Link className="action" to="/usage">Cost and problems<small>This month's checking cost</small></Link>}
+        {user.role === 'admin' && <Link className="action" to="/usage">Cost and problems<small>Checking cost and Google Sheet</small></Link>}
       </div>
       {error && <><p className="error" role="alert">{error}</p><button className="btn" onClick={load}>Try again</button></>}
       {tests?.length > 0 && (
