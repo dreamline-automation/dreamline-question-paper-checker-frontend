@@ -71,7 +71,7 @@ export function ConfirmKey() {
     return (
       <Step number={1} title="Reading question paper" test={data.test} back={`/tests/${id}/paper`}>
         {error ? <Working job={{ status: 'failed', message: error }} retry={read} busy={busy} /> : (
-          <Working job={job} retry={read} busy={busy} text="Reading the paper and solving each question."
+          <Working job={job} retry={read} busy={busy} text="Reading the question paper and answer key."
             hint="This can take a few minutes. You can upload answer sheets meanwhile, or come back later." />
         )}
         <Link className="btn quiet" to={`/tests/${id}/answers`}>Upload answer sheets</Link>
