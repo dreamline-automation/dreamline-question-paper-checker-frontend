@@ -83,7 +83,7 @@ h2 small { margin-left: 10px; color: var(--soft); font-size: 18px; font-weight: 
 .uploader input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .uploader label { cursor: pointer; }
 .uploader input:focus-visible + label { outline: 3px solid var(--violet); outline-offset: 3px; }
-.uploader input:disabled + label { opacity: .6; cursor: default; }
+.uploader label + input + label, .uploader .btn + .btn { margin-top: 10px; }
 .uploader .error { margin-top: 12px; }
 .uploader .error p { overflow-wrap: anywhere; }
 .progress { margin-top: 14px; overflow-wrap: anywhere; }

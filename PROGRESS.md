@@ -9,3 +9,4 @@
 - **Phase 7, ready but not online:** `npm run release` puts the finished website into the backend; steps are in GOING-LIVE.md of the backend
 
 Full status: [backend PROGRESS.md](https://github.com/dreamline-automation/dreamline-question-paper-checker-backend/blob/main/PROGRESS.md)
+- Taking photos with the phone camera, page by page (`src/components/Uploader.jsx`)
