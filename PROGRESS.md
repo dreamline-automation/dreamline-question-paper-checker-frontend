@@ -10,3 +10,4 @@
 
 Full status: [backend PROGRESS.md](https://github.com/dreamline-automation/dreamline-question-paper-checker-backend/blob/main/PROGRESS.md)
 - Taking photos with the phone camera, page by page (`src/components/Uploader.jsx`)
+- Automatic marking: staff see marks and notes; only the admin gets the Change buttons

@@ -5,8 +5,8 @@ import { useTest } from '../components/useTest.js';
 const isActive = (s) => s.job?.status === 'waiting' || s.job?.status === 'working';
 
 function status(s) {
-  if (s.approved) return 'Approved';
-  if (s.checked) return 'Checked, please review';
+  if (s.approved) return 'Report is ready';
+  if (s.checked) return 'Checked';
   if (s.job?.status === 'working') return 'Checking paper…';
   if (s.job?.status === 'waiting') return 'Waiting';
   if (s.job?.status === 'failed') return 'Stopped';
@@ -23,7 +23,7 @@ export function Check() {
   if (!test.keyConfirmed || !test.studentsConfirmed) {
     return (
       <Step number={3} title="Not ready yet" test={test} back={back}>
-        <p>{test.keyConfirmed ? 'Please confirm the students first.' : 'Please confirm the answers and marks first.'}</p>
+        <p>{test.keyConfirmed ? 'Please confirm the students first.' : 'Please open the answers and marks first, and press Next.'}</p>
         <Link className="btn" to={`/tests/${id}/${test.keyConfirmed ? 'students' : 'key'}`}>Continue</Link>
       </Step>
     );
@@ -54,9 +54,9 @@ export function Check() {
               <span className={`status ${s.checked ? 'approved' : s.job?.status === 'failed' ? 'blocked' : ''}`}>{status(s)}</span>
               {isActive(s) && <progress value={s.checkedQuestions} max={s.allQuestions} aria-label={`${s.checkedQuestions} of ${s.allQuestions} questions`} />}
               {s.score && <span>{s.score.total} out of {s.score.maximum} ({s.score.percentage}%)</span>}
-              {s.score?.needsReview > 0 && <span className="warn">{s.score.needsReview === 1 ? '1 question needs' : `${s.score.needsReview} questions need`} teacher review</span>}
+              {!s.approved && s.score?.hardToRead > 0 && <span className="warn">{s.score.hardToRead === 1 ? '1 answer is' : `${s.score.hardToRead} answers are`} hard to read</span>}
             </div>
-            {s.checked && <Link className={`btn ${s.approved ? 'quiet' : ''}`} to={`/tests/${id}/students/${s.id}`}>{s.approved ? 'Open' : 'Review'}</Link>}
+            {s.checked && <Link className={`btn ${s.approved ? 'quiet' : ''}`} to={`/tests/${id}/students/${s.id}`}>{s.approved ? 'Open' : 'Make report'}</Link>}
           </li>
         ))}
       </ul>

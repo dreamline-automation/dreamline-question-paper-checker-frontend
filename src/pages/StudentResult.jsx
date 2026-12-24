@@ -3,15 +3,16 @@ import { Link, useParams } from 'react-router';
 import { api } from '../api/client.js';
 import { Field } from '../components/Field.jsx';
 import { PageViewer } from '../components/Pages.jsx';
+import { useSession } from '../components/Session.jsx';
 import { Opening, Step } from '../components/Step.jsx';
 
 const FLAGS = {
   notChecked: 'Not checked yet',
-  answeredTwice: 'Answered more than once. Please choose which answer counts.',
+  answeredTwice: 'Answered more than once. Only one answer is counted.',
   onlyCrossedOut: 'The only answer is crossed out, so it is not counted.',
-  unreadable: 'Needs teacher review: the writing cannot be read. Please enter the marks.',
-  partlyReadable: 'Needs teacher review: some writing is not clear.',
-  unsure: 'Needs teacher review:',
+  unreadable: 'The writing cannot be read, so it gets no marks.',
+  partlyReadable: 'Some writing is not clear. Only the clear part gets marks.',
+  unsure: 'Note:',
   extraAttempt: 'Extra question. It is not counted.',
 };
 const EMPTY = { notAttempted: 'Not answered', notNeeded: 'Not needed (other choice answered)' };
@@ -54,7 +55,7 @@ function ChangeMarks({ row, busy, onSave, onCancel }) {
       onSave(body);
     }}>
       <label>Marks out of {row.maxMarks}
-        <input name="marks" type="number" inputMode="decimal" step="0.25" min="0" max={row.maxMarks} defaultValue={row.marks ?? ''} required />
+        <input name="marks" type="number" inputMode="decimal" step="0.25" min="0" max={row.maxMarks} defaultValue={row.marks} required />
       </label>
       <label>Mistake<textarea name="mistake" rows="3" maxLength={3000} defaultValue={row.mistake} /></label>
       <label>Correct method<textarea name="correctMethod" rows="4" maxLength={3000} defaultValue={row.correctMethod} /></label>
@@ -65,7 +66,7 @@ function ChangeMarks({ row, busy, onSave, onCancel }) {
   );
 }
 
-function Question({ row, busy, editing, onEdit, onChange, pageButton }) {
+function Question({ row, busy, canChange, editing, onEdit, onChange, pageButton }) {
   const picked = row.picked === null ? null : row.attempts[row.picked];
   const several = row.attempts.length > 1;
   const extra = row.status === 'extra';
@@ -74,11 +75,10 @@ function Question({ row, busy, editing, onEdit, onChange, pageButton }) {
   }
   return (
     <>
-      <h2>Question {row.label}<small>{row.marks ?? '?'} out of {row.maxMarks}{row.changed && ', changed by teacher'}</small></h2>
-      {row.reviewed && !row.needsReview && <p className="soft">✓ Reviewed</p>}
-      {row.flags.filter((f) => row.needsReview || f === 'extraAttempt').map((f) => <p className={row.needsReview ? 'warn' : 'soft'} key={f}>{FLAGS[f]}{f === 'unsure' && ` ${picked.reviewReason}`}</p>)}
+      <h2>Question {row.label}<small>{row.marks} out of {row.maxMarks}{row.changed && ', changed by admin'}</small></h2>
+      {row.flags.map((f) => <p className="soft" key={f}>{FLAGS[f]}{f === 'unsure' && ` ${picked.reviewReason}`}</p>)}
       {EMPTY[row.status] && <p>{EMPTY[row.status]}</p>}
-      {several && (
+      {several && canChange && (
         <fieldset className="pick">
           <legend>Which answer counts?</legend>
           {row.attempts.map((a, i) => (
@@ -99,18 +99,16 @@ function Question({ row, busy, editing, onEdit, onChange, pageButton }) {
       {row.correctMethod && <p className="text"><strong>Correct method:</strong> {row.correctMethod}</p>}
       {row.feedback && <p className="text"><strong>Feedback:</strong> {row.feedback}</p>}
       {[...new Set(row.attempts.map((t) => t.page))].map((n) => <span key={n}>{pageButton(n)}</span>)}
-      <div className="row">
-        {row.needsReview && row.marks !== null && <button className="btn" disabled={busy} onClick={() => onChange({})}>Marks are correct</button>}
-        {extra
-          ? <button className="btn quiet" disabled={busy} onClick={() => onChange({ preferred: true })}>Count this instead</button>
-          : <button className="btn quiet" disabled={busy} onClick={() => onEdit(row.questionId)}>{row.marks === null ? 'Enter marks' : 'Change'}</button>}
-      </div>
+      {canChange && (extra
+        ? <button className="btn quiet" disabled={busy} onClick={() => onChange({ preferred: true })}>Count this instead</button>
+        : <button className="btn quiet" disabled={busy} onClick={() => onEdit(row.questionId)}>Change</button>)}
     </>
   );
 }
 
 export function StudentResult() {
   const { id, studentId } = useParams();
+  const canChange = useSession().user.role === 'admin';
   const path = `/tests/${id}/students/${studentId}`;
   const [data, setData] = useState(null);
   const [pages, setPages] = useState([]);
@@ -151,24 +149,25 @@ export function StudentResult() {
   const { details } = student;
   const back = `/tests/${id}/check`;
   const pageButton = (n) => pages[n - 1] && <button className="link" onClick={() => setPage(n)}>See page {n}</button>;
-  const left = score.needsReview;
   return (
     <Step number={approved ? 5 : 4} title={details.name || `Student ${student.number}`} test={test} back={back}>
       <p className="total"><strong>{score.total} out of {score.maximum}</strong> ({score.percentage}%)</p>
       {approved && (
         <div className="done">
-          <p><strong>Approved. The report is ready.</strong></p>
+          <p><strong>The report is ready.</strong></p>
           <a className="btn" href={`/api/results/${resultId}/report`} download>Download report</a>
           <Link className="btn quiet" to={back}>Next student</Link>
         </div>
       )}
       <Details key={details.confirmed} details={details} busy={busy} onSave={(d) => send('/details', 'PUT', d)} />
       {unmatched.map((u, i) => <p className="warn big" key={i}>Page {u.page} has an answer that does not match any question: {u.note}</p>)}
-      {left > 0 && <p className="warn big">{left === 1 ? '1 question needs' : `${left} questions need`} your review.</p>}
+      {!approved && score.hardToRead > 0 && (
+        <p className="warn big">{score.hardToRead === 1 ? '1 answer is' : `${score.hardToRead} answers are`} hard to read. If you can take a clearer photo, go back to the answer sheets, change the page and check again. Otherwise continue.</p>
+      )}
       <ul className="questions">
         {score.rows.map((r) => (
-          <li key={r.questionId} className={r.needsReview ? 'has-warning' : undefined}>
-            <Question row={r} busy={busy} editing={editing === r.questionId} onEdit={setEditing} pageButton={pageButton}
+          <li key={r.questionId}>
+            <Question row={r} busy={busy} canChange={canChange} editing={editing === r.questionId} onEdit={setEditing} pageButton={pageButton}
               onChange={(body) => send(`/questions/${r.questionId}`, 'PATCH', body)} />
           </li>
         ))}
@@ -178,9 +177,8 @@ export function StudentResult() {
         {error && <p className="error" role="alert">{error}</p>}
         {!approved && (
           <>
-            <button className="btn" disabled={busy || left > 0 || !details.confirmed || editing !== null} onClick={() => send('/approve', 'POST')}>Approve and make report</button>
+            <button className="btn" disabled={busy || !details.confirmed || editing !== null} onClick={() => send('/approve', 'POST')}>Make report</button>
             {!details.confirmed && <p className="hint">First check the student details at the top.</p>}
-            {left > 0 && <p className="hint">First go through the questions marked in yellow.</p>}
           </>
         )}
       </div>

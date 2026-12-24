@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
+import { useSession } from '../components/Session.jsx';
 import { Opening, Step } from '../components/Step.jsx';
 import { useStart } from '../components/useStart.js';
 import { useTest } from '../components/useTest.js';
@@ -58,6 +59,7 @@ function ChoiceForm({ choice, busy, onSave, onCancel, onDelete }) {
 export function ConfirmKey() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const canChange = useSession().user.role === 'admin';
   const { data, error, busy, load, change } = useTest(id);
   const [editing, setEditing] = useState(null); // "q3", "new", "c0" or "cnew"
   const read = () => change('/read-paper', { method: 'POST' });
@@ -77,8 +79,8 @@ export function ConfirmKey() {
     );
   }
 
-  const save = async (nextQuestions, nextChoices, confirm = false) => {
-    const ok = await change('/key', { method: 'PUT', body: { confirm, questions: nextQuestions, choices: nextChoices } });
+  const save = async (nextQuestions, nextChoices) => {
+    const ok = await change('/key', { method: 'PUT', body: { confirm: false, questions: nextQuestions, choices: nextChoices } });
     if (ok) setEditing(null);
     return ok;
   };
@@ -98,23 +100,24 @@ export function ConfirmKey() {
     save(questions.filter((x) => x !== q), left);
   };
   const saveChoice = (index) => (c) => save(questions, index < named.length ? named.map((x, i) => (i === index ? c : x)) : [...named, c]);
-  const accept = (q) => save(questions.map((x) => (x === q ? { ...x, issues: [] } : x)), named);
 
-  const open = questions.filter((q) => q.issues.length).length;
-  const confirm = async () => (await save(questions, named, true)) && navigate(`/tests/${id}/answers`);
+  const noMarks = questions.filter((q) => !q.maxMarks);
+  const next = async () => (confirmed || (await change('/use-key', { method: 'POST' }))) && navigate(`/tests/${id}/answers`);
 
   return (
-    <Step number={1} title="Check answers and marks" test={data.test} back={`/tests/${id}/paper`}>
-      <p>Papers will be checked with these answers. Please correct anything that is wrong.</p>
+    <Step number={1} title="Answers and marks" test={data.test} back={`/tests/${id}/paper`}>
+      <p>Papers will be checked with these answers. {canChange ? 'You can change them if you want to.' : 'You do not have to check them.'}</p>
       <p className="total"><strong>Total: {total} marks</strong></p>
       {printedTotal !== null && printedTotal !== total && (
-        <p className="warn big">The paper says {printedTotal} marks, but the questions add up to {total}. Please check the marks and choices.</p>
+        <p className="warn big">The paper says {printedTotal} marks, but the questions add up to {total}. {canChange ? 'Please check the marks and choices.' : 'Please tell the admin.'}</p>
       )}
-      {open > 0 && <p className="warn big">{open === 1 ? '1 question needs' : `${open} questions need`} your attention.</p>}
+      {noMarks.length > 0 && (
+        <p className="warn big">No marks for question {noMarks.map((q) => q.label).join(', ')}. {canChange ? 'Please press Change and enter them.' : 'The admin must enter them.'}</p>
+      )}
 
       <ul className="questions">
         {questions.map((q) => (
-          <li key={q.id} className={q.issues.length ? 'has-warning' : undefined}>
+          <li key={q.id} className={q.maxMarks ? undefined : 'has-warning'}>
             {editing === q.id ? (
               <QuestionForm question={q} busy={busy} onSave={saveQuestion} onCancel={() => setEditing(null)}
                 onDelete={questions.length > 1 ? () => deleteQuestion(q) : null} />
@@ -124,11 +127,8 @@ export function ConfirmKey() {
                 <p className="text">{q.text}</p>
                 <p className="text"><strong>Answer:</strong> {q.answer}</p>
                 {q.marking && <p className="text soft">{q.marking}</p>}
-                {q.issues.map((issue, i) => <p className="warn text" key={i}>{issue}</p>)}
-                <div className="row">
-                  {q.issues.length > 0 && q.maxMarks && <button className="btn" disabled={busy} onClick={() => accept(q)}>Answer is correct</button>}
-                  <button className="btn quiet" disabled={busy} onClick={() => setEditing(q.id)}>Change</button>
-                </div>
+                {q.issues.map((issue, i) => <p className="text soft" key={i}><strong>Note:</strong> {issue}</p>)}
+                {canChange && <button className="btn quiet" disabled={busy} onClick={() => setEditing(q.id)}>Change</button>}
               </>
             )}
           </li>
@@ -137,7 +137,7 @@ export function ConfirmKey() {
           <li><QuestionForm question={{ label: '', text: '', answer: '', marking: '' }} busy={busy} onSave={saveQuestion} onCancel={() => setEditing(null)} /></li>
         )}
       </ul>
-      {editing !== 'new' && <button className="btn quiet" onClick={() => setEditing('new')}>Add a missing question</button>}
+      {canChange && editing !== 'new' && <button className="btn quiet" onClick={() => setEditing('new')}>Add a missing question</button>}
 
       <h2>Choices for students</h2>
       {!named.length && <p>None. Students must answer every question.</p>}
@@ -150,7 +150,7 @@ export function ConfirmKey() {
             ) : (
               <>
                 <p>Answer any <strong>{c.choose}</strong> of: <strong>{optionsText(c.options)}</strong></p>
-                <button className="btn quiet" disabled={busy} onClick={() => setEditing(`c${i}`)}>Change</button>
+                {canChange && <button className="btn quiet" disabled={busy} onClick={() => setEditing(`c${i}`)}>Change</button>}
               </>
             )}
           </li>
@@ -159,14 +159,11 @@ export function ConfirmKey() {
           <li><ChoiceForm choice={{ choose: 1, options: [] }} busy={busy} onSave={saveChoice(named.length)} onCancel={() => setEditing(null)} /></li>
         )}
       </ul>
-      {editing !== 'cnew' && <button className="btn quiet" onClick={() => setEditing('cnew')}>Add a choice</button>}
+      {canChange && editing !== 'cnew' && <button className="btn quiet" onClick={() => setEditing('cnew')}>Add a choice</button>}
 
       <div className="next">
         {error && <p className="error" role="alert">{error}</p>}
-        {confirmed && !open
-          ? <Link className="btn" to={`/tests/${id}/answers`}>Next</Link>
-          : <button className="btn" disabled={busy || open > 0 || editing !== null} onClick={confirm}>Answers and marks are correct</button>}
-        {open > 0 && <p className="hint">First go through the questions marked in yellow.</p>}
+        <button className="btn" disabled={busy || noMarks.length > 0 || editing !== null} onClick={next}>Next</button>
       </div>
     </Step>
   );
