@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { api } from '../api/client.js';
 import { Field } from '../components/Field.jsx';
-import { PageViewer } from '../components/Pages.jsx';
+import { PageImage, PageViewer } from '../components/Pages.jsx';
 import { Report } from '../components/Report.jsx';
 import { useSession } from '../components/Session.jsx';
 import { StudentPicker } from '../components/StudentPicker.jsx';
@@ -20,7 +20,7 @@ const FLAGS = {
 const EMPTY = { notAttempted: 'Not answered', notNeeded: 'Not needed (other choice answered)' };
 const DETAILS = [['className', 'Class', 30], ['subject', 'Subject', 60], ['testNumber', 'Test name or number', 60]];
 
-function Details({ students, details, approved, busy, error, onSave }) {
+function Details({ students, details, firstPage, approved, busy, error, onSave }) {
   const [open, setOpen] = useState(!approved);
   if (!open) {
     return (
@@ -38,6 +38,7 @@ function Details({ students, details, approved, busy, error, onSave }) {
     }}>
       <h2>Student details</h2>
       <p className="hint">Please check these and fill in anything missing.</p>
+      {firstPage}
       <StudentPicker students={students} details={details} />
       {DETAILS.map(([name, label, max]) => <Field key={name} name={name} label={label} maxLength={max} defaultValue={details[name]} />)}
       {error && <p className="error" role="alert">{error}</p>}
@@ -167,6 +168,12 @@ export function StudentResult() {
         </div>
       )}
       <Details key={approved} students={students} details={details} approved={approved} busy={busy || editing !== null} error={editing === null && error}
+        firstPage={pages[0] && (
+          <button type="button" className="preview first" onClick={() => setPage(1)}>
+            <PageImage testId={id} page={pages[0]} alt="First page of the answer sheet" />
+            <strong>Tap to read the name on the first page</strong>
+          </button>
+        )}
         onSave={async (d) => (await send('/details', 'PUT', d)) && send('/approve', 'POST')} />
       {unmatched.map((u, i) => <p className="warn big" key={i}>Page {u.page} has an answer that does not match any question: {u.note}</p>)}
       {!approved && score.hardToRead > 0 && (

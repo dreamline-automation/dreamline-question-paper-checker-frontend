@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../api/client.js';
 
 const isWorking = (u) => u?.status === 'waiting' || u?.status === 'working';
-const isReading = (d) => [d.paper.job, d.sheets.job, ...d.students.map((s) => s.job)].some(isWorking);
+const isReading = (d) => [d.paper.job, ...d.students.map((s) => s.job)].some(isWorking);
 
 // Loads one test, keeps it fresh while pages are getting ready, and changes its pages.
 export function useTest(id) {
