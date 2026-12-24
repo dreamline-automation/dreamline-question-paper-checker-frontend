@@ -102,6 +102,7 @@ export function ConfirmKey() {
   const saveChoice = (index) => (c) => save(questions, index < named.length ? named.map((x, i) => (i === index ? c : x)) : [...named, c]);
 
   const noMarks = questions.filter((q) => !q.maxMarks);
+  const noAnswer = questions.filter((q) => !q.answer);
   const next = async () => (confirmed || (await change('/use-key', { method: 'POST' }))) && navigate(`/tests/${id}/answers`);
 
   return (
@@ -114,10 +115,13 @@ export function ConfirmKey() {
       {noMarks.length > 0 && (
         <p className="warn big">No marks for question {noMarks.map((q) => q.label).join(', ')}. {canChange ? 'Please press Change and enter them.' : 'The admin must enter them.'}</p>
       )}
+      {noAnswer.length > 0 && (
+        <p className="warn big">The answer key has no answer for question {noAnswer.map((q) => q.label).join(', ')}. {canChange ? 'Please press Change and enter it.' : 'The admin must enter it.'}</p>
+      )}
 
       <ul className="questions">
         {questions.map((q) => (
-          <li key={q.id} className={q.maxMarks ? undefined : 'has-warning'}>
+          <li key={q.id} className={q.maxMarks && q.answer ? undefined : 'has-warning'}>
             {editing === q.id ? (
               <QuestionForm question={q} busy={busy} onSave={saveQuestion} onCancel={() => setEditing(null)}
                 onDelete={questions.length > 1 ? () => deleteQuestion(q) : null} />
@@ -125,7 +129,7 @@ export function ConfirmKey() {
               <>
                 <h2>Question {q.label}<small>{q.maxMarks ? `${q.maxMarks} marks` : 'Marks missing'}</small></h2>
                 <p className="text">{q.text}</p>
-                <p className="text"><strong>Answer:</strong> {q.answer}</p>
+                <p className="text"><strong>Answer:</strong> {q.answer || 'Missing'}</p>
                 {q.marking && <p className="text soft">{q.marking}</p>}
                 {q.issues.map((issue, i) => <p className="text soft" key={i}><strong>Note:</strong> {issue}</p>)}
                 {canChange && <button className="btn quiet" disabled={busy} onClick={() => setEditing(q.id)}>Change</button>}
@@ -163,7 +167,7 @@ export function ConfirmKey() {
 
       <div className="next">
         {error && <p className="error" role="alert">{error}</p>}
-        <button className="btn" disabled={busy || noMarks.length > 0 || editing !== null} onClick={next}>Next</button>
+        <button className="btn" disabled={busy || noMarks.length > 0 || noAnswer.length > 0 || editing !== null} onClick={next}>Next</button>
       </div>
     </Step>
   );
