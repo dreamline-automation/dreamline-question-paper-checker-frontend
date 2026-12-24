@@ -5,6 +5,7 @@ import { Field } from '../components/Field.jsx';
 import { PageViewer } from '../components/Pages.jsx';
 import { Report } from '../components/Report.jsx';
 import { useSession } from '../components/Session.jsx';
+import { StudentPicker } from '../components/StudentPicker.jsx';
 import { Opening, Step } from '../components/Step.jsx';
 
 const FLAGS = {
@@ -17,14 +18,14 @@ const FLAGS = {
   extraAttempt: 'Extra question. It is not counted.',
 };
 const EMPTY = { notAttempted: 'Not answered', notNeeded: 'Not needed (other choice answered)' };
-const DETAILS = [['name', 'Student name', 80], ['className', 'Class', 30], ['subject', 'Subject', 60], ['testNumber', 'Test number', 30]];
+const DETAILS = [['className', 'Class', 30], ['subject', 'Subject', 60], ['testNumber', 'Test name or number', 60]];
 
-function Details({ details, approved, busy, error, onSave }) {
+function Details({ students, details, approved, busy, error, onSave }) {
   const [open, setOpen] = useState(!approved);
   if (!open) {
     return (
       <section className="card">
-        <p><strong>{details.name}</strong>{details.rollNo && `, Roll number ${details.rollNo}`}</p>
+        <p><strong>{details.name}</strong>{details.rollNo && ` (${details.rollNo})`}</p>
         <p>Class {details.className}, {details.subject}, Test {details.testNumber}</p>
         <button className="btn quiet" onClick={() => setOpen(true)}>Change details</button>
       </section>
@@ -37,8 +38,8 @@ function Details({ details, approved, busy, error, onSave }) {
     }}>
       <h2>Student details</h2>
       <p className="hint">Please check these and fill in anything missing.</p>
+      <StudentPicker students={students} details={details} />
       {DETAILS.map(([name, label, max]) => <Field key={name} name={name} label={label} maxLength={max} defaultValue={details[name]} />)}
-      <Field name="rollNo" label="Roll number (if two students have the same name)" maxLength={30} required={false} defaultValue={details.rollNo} />
       {error && <p className="error" role="alert">{error}</p>}
       <button className="btn" disabled={busy}>{busy ? 'Please wait…' : 'Make report'}</button>
       {approved && <button type="button" className="btn quiet" onClick={() => setOpen(false)}>Cancel</button>}
@@ -118,6 +119,7 @@ export function StudentResult() {
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(null);
   const [page, setPage] = useState(0);
+  const [students, setStudents] = useState(null);
 
   const load = useCallback(async () => {
     setError('');
@@ -130,6 +132,9 @@ export function StudentResult() {
     }
   }, [id, path]);
   useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    api('/students').then((r) => setStudents(r.students), () => setStudents([])); // without the list, the name is typed
+  }, []);
 
   const send = async (rest, method, body) => {
     setBusy(true);
@@ -145,7 +150,7 @@ export function StudentResult() {
       setBusy(false);
     }
   };
-  if (!data) return <Opening error={error} retry={load} />;
+  if (!data || !students) return <Opening error={error} retry={load} />;
 
   const { test, student, score, unmatched, approved, resultId } = data;
   const { details } = student;
@@ -161,7 +166,7 @@ export function StudentResult() {
           <Link className="btn quiet" to={back}>Next student</Link>
         </div>
       )}
-      <Details key={approved} details={details} approved={approved} busy={busy || editing !== null} error={editing === null && error}
+      <Details key={approved} students={students} details={details} approved={approved} busy={busy || editing !== null} error={editing === null && error}
         onSave={async (d) => (await send('/details', 'PUT', d)) && send('/approve', 'POST')} />
       {unmatched.map((u, i) => <p className="warn big" key={i}>Page {u.page} has an answer that does not match any question: {u.note}</p>)}
       {!approved && score.hardToRead > 0 && (

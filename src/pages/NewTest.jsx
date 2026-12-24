@@ -29,7 +29,7 @@ export function NewTest() {
       <form onSubmit={submit}>
         <Field label="Class" name="className" maxLength={30} autoComplete="off" hint="For example: 10" />
         <Field label="Subject" name="subject" maxLength={60} autoComplete="off" hint="For example: Maths" />
-        <Field label="Test number" name="testNumber" maxLength={30} autoComplete="off" hint="For example: 1" />
+        <Field label="Test name or number" name="testNumber" maxLength={60} autoComplete="off" hint="For example: Real Numbers, or 1" />
         {error && <p className="error" role="alert">{error}</p>}
         <button className="btn" disabled={busy}>{busy ? 'Saving…' : 'Next'}</button>
       </form>
