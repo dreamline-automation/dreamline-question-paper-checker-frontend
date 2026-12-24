@@ -32,11 +32,10 @@ export function Home() {
     <>
       <h1>Hello, {user.name}</h1>
       <div className="actions">
-        <Link className="action" to="/new">New test<small>Upload paper and answer sheets</small></Link>
+        <Link className="action" to="/new">New test<small>Take photos or upload files</small></Link>
         <Link className="action" to="/results">Past results<small>Find a student and download the report</small></Link>
         {user.role === 'admin' && <Link className="action" to="/teachers">Teachers<small>Approve or block accounts</small></Link>}
         {user.role === 'admin' && <Link className="action" to="/usage">Cost and problems<small>Checking cost and Google Sheet</small></Link>}
-        <Link className="action" to="/password">Change password<small>Also logs out your other phones and computers</small></Link>
       </div>
       {error && <><p className="error" role="alert">{error}</p><button className="btn" onClick={load}>Try again</button></>}
       {tests?.length > 0 && (
@@ -50,7 +49,7 @@ export function Home() {
                   <span>Class {t.className}, {new Date(t.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
                 </div>
                 <div className="row">
-                  <Link className="btn" to={`/tests/${t.id}/${!t.keyConfirmed ? 'paper' : t.studentsConfirmed ? 'check' : 'answers'}`}>Open</Link>
+                  <Link className="btn" to={`/tests/${t.id}/${t.studentsConfirmed ? 'check' : t.keyConfirmed ? 'answers' : 'paper'}`}>Open</Link>
                   <button className="btn quiet" onClick={() => remove(t)}>Delete</button>
                 </div>
               </li>
@@ -58,6 +57,7 @@ export function Home() {
           </ul>
         </section>
       )}
+      <Link className="btn quiet password" to="/password">Change password</Link>
     </>
   );
 }

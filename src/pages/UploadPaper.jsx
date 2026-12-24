@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { PageGrid } from '../components/Pages.jsx';
+import { useSession } from '../components/Session.jsx';
 import { Opening, Step } from '../components/Step.jsx';
 import { Uploader } from '../components/Uploader.jsx';
 import { useTest } from '../components/useTest.js';
@@ -13,11 +14,17 @@ const PARTS = [
 export function UploadPaper() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const isAdmin = useSession().user.role === 'admin';
   const [unsent, setUnsent] = useState({});
   const { data, error, busy, working, load, change } = useTest(id);
   if (!data) return <Opening error={error} retry={load} />;
   const waiting = working || unsent.paper || unsent.key;
   const ready = !waiting && PARTS.every(({ kind }) => data.pages.some((p) => p.kind === kind));
+  // Reading the paper goes on in the background. Only the admin sees the answers and marks.
+  const next = async () => {
+    if (isAdmin) navigate(`/tests/${id}/key`);
+    else if (await change('/read-paper', { method: 'POST' })) navigate(`/tests/${id}/answers`);
+  };
   return (
     <Step number={1} title="Question paper and answer key" test={data.test} back="/">
       <p>Choose a PDF or photos. On a phone you can also take a photo of each page.</p>
@@ -32,7 +39,7 @@ export function UploadPaper() {
       ))}
       <div className="next">
         {error && <p className="error" role="alert">{error}</p>}
-        <button className="btn" disabled={!ready} onClick={() => navigate(`/tests/${id}/key`)}>Next</button>
+        <button className="btn" disabled={!ready || busy} onClick={next}>Next</button>
         {!ready && <p className="hint">{waiting ? 'Please wait while the pages get ready.' : 'Upload both to continue.'}</p>}
       </div>
     </Step>

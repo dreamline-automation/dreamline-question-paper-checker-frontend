@@ -42,7 +42,7 @@ export function Results() {
         <button className="btn">Search</button>
       </form>
       {error && <><p className="error" role="alert">{error}</p><button className="btn" onClick={load}>Try again</button></>}
-      {data && !data.results.length && <p className="which">No results found. Results appear here after you approve them.</p>}
+      {data && !data.results.length && <p className="which">No results found. Results appear here after you make a report.</p>}
       <ul className="people">
         {data?.results.map((r) => (
           <li key={r.id}>

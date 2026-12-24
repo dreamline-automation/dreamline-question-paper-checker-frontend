@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router';
 import { api } from '../api/client.js';
 import { Field } from '../components/Field.jsx';
 import { PageViewer } from '../components/Pages.jsx';
+import { Report } from '../components/Report.jsx';
 import { useSession } from '../components/Session.jsx';
 import { Opening, Step } from '../components/Step.jsx';
 
@@ -18,8 +19,8 @@ const FLAGS = {
 const EMPTY = { notAttempted: 'Not answered', notNeeded: 'Not needed (other choice answered)' };
 const DETAILS = [['name', 'Student name', 80], ['className', 'Class', 30], ['subject', 'Subject', 60], ['testNumber', 'Test number', 30]];
 
-function Details({ details, busy, onSave }) {
-  const [open, setOpen] = useState(!details.confirmed);
+function Details({ details, approved, busy, error, onSave }) {
+  const [open, setOpen] = useState(!approved);
   if (!open) {
     return (
       <section className="card">
@@ -35,11 +36,12 @@ function Details({ details, busy, onSave }) {
       if (await onSave(Object.fromEntries(new FormData(e.currentTarget)))) setOpen(false);
     }}>
       <h2>Student details</h2>
-      <p className="hint">These were read from the answer sheet. Please check them and fill in anything missing.</p>
+      <p className="hint">Please check these and fill in anything missing.</p>
       {DETAILS.map(([name, label, max]) => <Field key={name} name={name} label={label} maxLength={max} defaultValue={details[name]} />)}
       <Field name="rollNo" label="Roll number (if two students have the same name)" maxLength={30} required={false} defaultValue={details.rollNo} />
-      <button className="btn" disabled={busy}>Details are correct</button>
-      {details.confirmed && <button type="button" className="btn quiet" onClick={() => setOpen(false)}>Cancel</button>}
+      {error && <p className="error" role="alert">{error}</p>}
+      <button className="btn" disabled={busy}>{busy ? 'Please wait…' : 'Make report'}</button>
+      {approved && <button type="button" className="btn quiet" onClick={() => setOpen(false)}>Cancel</button>}
     </form>
   );
 }
@@ -155,33 +157,29 @@ export function StudentResult() {
       {approved && (
         <div className="done">
           <p><strong>The report is ready.</strong></p>
-          <a className="btn" href={`/api/results/${resultId}/report`} download>Download report</a>
+          <Report key={student.id} resultId={resultId} name={`${details.name} - ${details.subject} - Test ${details.testNumber}`} />
           <Link className="btn quiet" to={back}>Next student</Link>
         </div>
       )}
-      <Details key={details.confirmed} details={details} busy={busy} onSave={(d) => send('/details', 'PUT', d)} />
+      <Details key={approved} details={details} approved={approved} busy={busy || editing !== null} error={editing === null && error}
+        onSave={async (d) => (await send('/details', 'PUT', d)) && send('/approve', 'POST')} />
       {unmatched.map((u, i) => <p className="warn big" key={i}>Page {u.page} has an answer that does not match any question: {u.note}</p>)}
       {!approved && score.hardToRead > 0 && (
         <p className="warn big">{score.hardToRead === 1 ? '1 answer is' : `${score.hardToRead} answers are`} hard to read. If you can take a clearer photo, go back to the answer sheets, change the page and check again. Otherwise continue.</p>
       )}
-      <ul className="questions">
-        {score.rows.map((r) => (
-          <li key={r.questionId}>
-            <Question row={r} busy={busy} canChange={canChange} editing={editing === r.questionId} onEdit={setEditing} pageButton={pageButton}
-              onChange={(body) => send(`/questions/${r.questionId}`, 'PATCH', body)} />
-          </li>
-        ))}
-      </ul>
+      <details className="all" open={canChange}>
+        <summary>See all questions</summary>
+        <ul className="questions">
+          {score.rows.map((r) => (
+            <li key={r.questionId}>
+              <Question row={r} busy={busy} canChange={canChange} editing={editing === r.questionId} onEdit={setEditing} pageButton={pageButton}
+                onChange={(body) => send(`/questions/${r.questionId}`, 'PATCH', body)} />
+            </li>
+          ))}
+        </ul>
+      </details>
       {page > 0 && <PageViewer testId={id} page={pages[page - 1]} number={page} onClose={() => setPage(0)} />}
-      <div className="next">
-        {error && <p className="error" role="alert">{error}</p>}
-        {!approved && (
-          <>
-            <button className="btn" disabled={busy || !details.confirmed || editing !== null} onClick={() => send('/approve', 'POST')}>Make report</button>
-            {!details.confirmed && <p className="hint">First check the student details at the top.</p>}
-          </>
-        )}
-      </div>
+      {editing !== null && error && <p className="error" role="alert">{error}</p>}
     </Step>
   );
 }

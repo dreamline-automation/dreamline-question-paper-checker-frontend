@@ -1,6 +1,8 @@
 import { Link, useParams } from 'react-router';
 import { Opening, Step } from '../components/Step.jsx';
+import { useStart } from '../components/useStart.js';
 import { useTest } from '../components/useTest.js';
+import { Working } from '../components/Working.jsx';
 
 const isActive = (s) => s.job?.status === 'waiting' || s.job?.status === 'working';
 
@@ -16,29 +18,45 @@ function status(s) {
 export function Check() {
   const { id } = useParams();
   const { data, error, busy, load, change } = useTest(id);
+  const { test, students, paper } = data ?? {};
+  const both = test?.keyConfirmed && test.studentsConfirmed;
+  const paperBusy = /waiting|working|failed/.test(paper?.job?.status);
+  const done = students?.filter((s) => s.checked).length;
+  const active = students?.some(isActive);
+  const stopped = students?.filter((s) => !s.checked && s.job?.status === 'failed') ?? [];
+  const readPaper = () => change('/read-paper', { method: 'POST' });
+  const start = () => change('/check', { method: 'POST' });
+
+  // Everything goes on by itself: read the paper, use its answers, check the students.
+  useStart(data && !paper.questions.length && !paperBusy, readPaper);
+  useStart(data && paper.questions.length && !test.keyConfirmed && !/waiting|working/.test(paper.job?.status), () => change('/use-key', { method: 'POST' }));
+  useStart(both && done < students.length && !active && !stopped.length, start);
   if (!data) return <Opening error={error} retry={load} />;
 
   const back = `/tests/${id}/students`;
-  const { test, students } = data;
-  if (!test.keyConfirmed || !test.studentsConfirmed) {
+  if (!test.studentsConfirmed) {
     return (
       <Step number={3} title="Not ready yet" test={test} back={back}>
-        <p>{test.keyConfirmed ? 'Please confirm the students first.' : 'Please open the answers and marks first, and press Next.'}</p>
-        <Link className="btn" to={`/tests/${id}/${test.keyConfirmed ? 'students' : 'key'}`}>Continue</Link>
+        <p>Please confirm the students first.</p>
+        <Link className="btn" to={back}>Continue</Link>
+      </Step>
+    );
+  }
+  if (!test.keyConfirmed) {
+    return (
+      <Step number={3} title="Reading question paper" test={test} back={back}>
+        <Working job={error ? { status: 'failed', message: error } : paper.job} retry={paper.questions.length ? () => change('/use-key', { method: 'POST' }) : readPaper} busy={busy}
+          text="Reading the question paper. After this, the papers are checked." hint="This can take a few minutes." />
       </Step>
     );
   }
 
-  const done = students.filter((s) => s.checked).length;
-  const active = students.some(isActive);
-  const stopped = students.filter((s) => !s.checked && s.job?.status === 'failed');
-  const start = () => change('/check', { method: 'POST' });
   const messages = [...new Set(stopped.map((s) => s.job.message))];
   const left = students.length - done;
 
   return (
     <Step number={3} title={active ? 'Checking papers' : left ? 'Check papers' : 'All papers are checked'} test={test} back={back}>
-      <p role="status">{done} of {students.length} students checked.{active && ' You can close this page. Checking will continue.'}</p>
+      <p role="status">{done} of {students.length} students checked.{active && ' Keep the app open. This can take a few minutes.'}</p>
       {!active && messages.map((m) => <p className="error" role="alert" key={m}>{m}</p>)}
       {error && <p className="error" role="alert">{error}</p>}
       {!active && left > 0 && (
